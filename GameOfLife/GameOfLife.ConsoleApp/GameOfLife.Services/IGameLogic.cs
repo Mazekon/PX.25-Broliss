@@ -1,4 +1,6 @@
-﻿namespace GameOfLife.Services
+﻿using GameOfLife.Data;
+
+namespace GameOfLife.Services
 {
     public interface IGameLogic
     {
