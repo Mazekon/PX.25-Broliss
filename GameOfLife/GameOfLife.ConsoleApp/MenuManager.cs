@@ -106,6 +106,13 @@ namespace GameOfLife.ConsoleApp
                 ? savedDeadGenerations
                 : new int[games.Count];
             bool[] deadGames = liveCounts.Select((count, index) => count == 0 || deadGenerations[index] > 0).ToArray();
+
+            for (int index = 0; index < games.Count; index++)
+            {
+                if (deadGames[index] && deadGenerations[index] == 0)
+                    deadGenerations[index] = generation;
+            }
+
             bool paused = false;
             string message = string.Empty;
 
@@ -162,10 +169,7 @@ namespace GameOfLife.ConsoleApp
                 Parallel.ForEach(Enumerable.Range(0, games.Count), index =>
                 {
                     if (deadGames[index])
-                    {
-                        deadGenerations[index]++;
                         return;
-                    }
 
                     games[index] = gameLogic.GetNextGeneration(games[index]);
                     int currentLiveCount = gameLogic.CountLiveCells(games[index]);
@@ -175,7 +179,7 @@ namespace GameOfLife.ConsoleApp
                     if (currentLiveCount == 0)
                     {
                         deadGames[index] = true;
-                        deadGenerations[index] = 1;
+                        deadGenerations[index] = generation + 1;
                     }
                 });
 

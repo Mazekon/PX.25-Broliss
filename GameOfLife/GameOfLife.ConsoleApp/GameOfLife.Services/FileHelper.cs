@@ -111,7 +111,7 @@ namespace GameOfLife.Services
             }
         }
 
-        private static JsonSerializerOptions CreateJsonOptions()
+        private JsonSerializerOptions CreateJsonOptions()
         {
             var options = new JsonSerializerOptions
             {
