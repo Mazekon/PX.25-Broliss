@@ -1,1 +1,16 @@
-﻿Console.WriteLine("Hello, World!");
+﻿using System.Text;
+
+namespace GameOfLife.ConsoleApp
+{
+    internal class Program
+    {
+        private void Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            Console.InputEncoding = Encoding.UTF8;
+
+            IMenuManager menuManager = new MenuManager();
+            menuManager.Run();
+        }
+    }
+}
