@@ -4,7 +4,7 @@ namespace GameOfLife.ConsoleApp
 {
     internal class Program
     {
-        private void Main(string[] args)
+        private static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;
