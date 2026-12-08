@@ -11,6 +11,8 @@ namespace GameOfLife.ConsoleApp
         private const int MaxGames = 1000;
         private const int MaxDisplayedGames = 8;
         private readonly IGameLogic gameLogic = new GameLogic();
+        private readonly CellStyle cellStyle = new CellStyle();
+        private readonly CellService cellService = new CellService();
 
         public void Run()
         {
@@ -18,7 +20,7 @@ namespace GameOfLife.ConsoleApp
             while (running)
             {
                 ShowMenu();
-                string input = Console.ReadLine();
+                string? input = Console.ReadLine();
 
                 switch (input)
                 {
@@ -166,6 +168,7 @@ namespace GameOfLife.ConsoleApp
                 if (paused || redraw)
                     continue;
 
+                // Независимые игры обновляю параллельно.
                 Parallel.ForEach(Enumerable.Range(0, games.Count), index =>
                 {
                     if (deadGames[index])
@@ -210,7 +213,7 @@ namespace GameOfLife.ConsoleApp
                     {
                         Cell[,] game = games[displayedGames[index]];
                         string line = row < game.GetLength(0)
-                            ? string.Concat(Enumerable.Range(0, game.GetLength(1)).Select(column => game[row, column].GetSymbol()))
+                            ? string.Concat(Enumerable.Range(0, game.GetLength(1)).Select(column => cellService.GetSymbol(game[row, column], cellStyle)))
                             : string.Empty;
                         Console.Write(line.PadRight(GetGameBlockWidth(game)));
                     }
@@ -367,17 +370,6 @@ namespace GameOfLife.ConsoleApp
                     grid[row, column] = new Cell(statusGrid[row, column].Current);
             }
             return grid;
-        }
-
-        public void PrintGrid(Cell[,] grid)
-        {
-            Console.Clear();
-            for (int row = 0; row < grid.GetLength(0); row++)
-            {
-                for (int column = 0; column < grid.GetLength(1); column++)
-                    Console.Write(grid[row, column].GetSymbol());
-                Console.WriteLine();
-            }
         }
 
     }
