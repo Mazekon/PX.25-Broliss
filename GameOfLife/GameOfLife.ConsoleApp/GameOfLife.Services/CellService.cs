@@ -6,7 +6,7 @@ namespace GameOfLife.Services
     {
         public string GetSymbol(Cell cell, CellStyle style)
         {
-            // Беру символ из оформления по состоянию клетки.
+            // Беру символ из стиля по состоянию клетки.
             return cell.IsAlive ? style.AliveSymbol : style.DeadSymbol;
         }
     }

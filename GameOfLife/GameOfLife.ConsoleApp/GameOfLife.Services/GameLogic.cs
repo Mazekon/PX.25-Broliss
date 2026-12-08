@@ -31,7 +31,7 @@ namespace GameOfLife.Services
                 {
                     int neighbors = CountLiveNeighbors(grid, row, column);
                     bool alive = grid[row, column].IsAlive;
-                    // Оставляю живую при 2–3 соседях, оживляю мёртвую при 3.
+                    // Оставляю живую при 2–3 соседях, оживляется мёртвая при 3.
                     bool nextState = alive ? neighbors == 2 || neighbors == 3 : neighbors == 3;
                     nextGrid[row, column] = new Cell(nextState);
                 }
