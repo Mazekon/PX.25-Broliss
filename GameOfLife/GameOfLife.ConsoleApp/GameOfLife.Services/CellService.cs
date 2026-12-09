@@ -1,6 +1,13 @@
-﻿namespace GameOfLife.Services
+﻿using GameOfLife.Data;
+
+namespace GameOfLife.Services
 {
-    internal class CellService
+    public class CellService
     {
+        public string GetSymbol(Cell cell, CellStyle style)
+        {
+            // Беру символ из стиля по состоянию клетки.
+            return cell.IsAlive ? style.AliveSymbol : style.DeadSymbol;
+        }
     }
 }

@@ -6,11 +6,10 @@
 
         public CellStatus[,] CurrentGrid { get; set; }
 
-        public GridDataobj(CellStatus[,] grid = null)
+        public GridDataobj(CellStatus[,]? grid = null)
         {
             CurrentGrid = grid ?? new CellStatus[0, 0];
             CurrentGeneration = 0;
         }
     }
 }
-

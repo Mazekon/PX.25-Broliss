@@ -40,6 +40,7 @@ namespace GameOfLife.Services
                     DisplayedGames = displayedGames.Where(index => index >= 0 && index < games.Count).Take(8).ToList()
                 };
 
+                // Сохраняю все игры и выбранные для показа поля.
                 string json = JsonSerializer.Serialize(session, CreateJsonOptions());
                 File.WriteAllText(filePath, json);
                 LastSavedFileName = fileName;
@@ -117,6 +118,7 @@ namespace GameOfLife.Services
             {
                 WriteIndented = true
             };
+            // Подключается конвертерр для двумерного массива.
             options.Converters.Add(new JsonConverter());
             return options;
         }
