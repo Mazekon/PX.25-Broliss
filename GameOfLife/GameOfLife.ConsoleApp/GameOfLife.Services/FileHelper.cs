@@ -40,7 +40,7 @@ namespace GameOfLife.Services
                     DisplayedGames = displayedGames.Where(index => index >= 0 && index < games.Count).Take(8).ToList()
                 };
 
-                // Сохраняю все игры и выбранные для показа поля.
+                // Сохраняются все игры и выбранные на показ поля.
                 string json = JsonSerializer.Serialize(session, CreateJsonOptions());
                 File.WriteAllText(filePath, json);
                 LastSavedFileName = fileName;

@@ -168,7 +168,7 @@ namespace GameOfLife.ConsoleApp
                 if (paused || redraw)
                     continue;
 
-                // Независимые игры обновляю параллельно.
+                // Независимые игры обновляются параллельно.
                 Parallel.ForEach(Enumerable.Range(0, games.Count), index =>
                 {
                     if (deadGames[index])
