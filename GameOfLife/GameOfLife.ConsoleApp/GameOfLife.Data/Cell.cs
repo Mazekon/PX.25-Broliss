@@ -1,12 +1,22 @@
-namespace GameOfLife.Data
+﻿namespace GameOfLife.Data
 {
     public class Cell
     {
         public bool IsAlive { get; set; }
+        public bool WasAlive { get; set; }
 
-        public Cell(bool isAlive = false)
+        public CellState State => (WasAlive, IsAlive) switch
+        {
+            (false, true) => CellState.JustBorn,
+            (true, false) => CellState.JustDied,
+            (true, true) => CellState.Alive,
+            _ => CellState.Dead
+        };
+
+        public Cell(bool isAlive = false, bool? wasAlive = null)
         {
             IsAlive = isAlive;
+            WasAlive = wasAlive ?? isAlive;
         }
     }
 }

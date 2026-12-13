@@ -1,4 +1,4 @@
-namespace GameOfLife.Data
+﻿namespace GameOfLife.Data
 {
     public class GridDataobj
     {

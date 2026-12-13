@@ -7,6 +7,28 @@ namespace GameOfLife.Services
     {
         public string? LastSavedFileName { get; private set; }
 
+        public string[] GetSavedFiles()
+        {
+            try
+            {
+                string desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                return new DirectoryInfo(desktopPath)
+                    .GetFiles(GameSettings.SaveFilePattern)
+                    .OrderByDescending(file => file.LastWriteTimeUtc)
+                    .ThenByDescending(file => file.Name)
+                    .Select(file => file.Name)
+                    .ToArray();
+            }
+            catch (IOException)
+            {
+                return Array.Empty<string>();
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Array.Empty<string>();
+            }
+        }
+
         public bool TrySaveGame(GridDataobj gameData)
         {
             return gameData != null && TrySaveGames(new[] { gameData });
@@ -14,7 +36,7 @@ namespace GameOfLife.Services
 
         public bool TrySaveGames(IReadOnlyList<GridDataobj> games)
         {
-            return TrySaveGames(games, Enumerable.Range(0, Math.Min(games?.Count ?? 0, 8)).ToList());
+            return TrySaveGames(games, Enumerable.Range(0, Math.Min(games?.Count ?? 0, GameSettings.MaxDisplayedGames)).ToList());
         }
 
         public bool TrySaveGames(IReadOnlyList<GridDataobj> games, IReadOnlyList<int> displayedGames, IReadOnlyList<int>? deadGenerations = null)
@@ -27,7 +49,7 @@ namespace GameOfLife.Services
             try
             {
                 string desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-                string fileName = $"GameSave {DateTime.Now:yyyy-MM-dd HHmmss}.json";
+                string fileName = $"GameSave {DateTime.Now:yyyy-MM-dd HHmmssfff}.json";
                 string filePath = Path.Combine(desktopPath, fileName);
                 var session = new SavedGamesSession
                 {
@@ -37,10 +59,8 @@ namespace GameOfLife.Services
                         CurrentGrid = game.CurrentGrid,
                         DeadGenerations = deadGenerations != null && index < deadGenerations.Count ? deadGenerations[index] : 0
                     }).ToList(),
-                    DisplayedGames = displayedGames.Where(index => index >= 0 && index < games.Count).Take(8).ToList()
+                    DisplayedGames = displayedGames.Where(index => index >= 0 && index < games.Count).Take(GameSettings.MaxDisplayedGames).ToList()
                 };
-
-                // Сохраняю все игры и выбранные для показа поля.
                 string json = JsonSerializer.Serialize(session, CreateJsonOptions());
                 File.WriteAllText(filePath, json);
                 LastSavedFileName = fileName;
@@ -92,7 +112,7 @@ namespace GameOfLife.Services
                     return oldGames == null ? null : new SavedGamesSession
                     {
                         Games = oldGames,
-                        DisplayedGames = Enumerable.Range(0, Math.Min(oldGames.Count, 8)).ToList()
+                        DisplayedGames = Enumerable.Range(0, Math.Min(oldGames.Count, GameSettings.MaxDisplayedGames)).ToList()
                     };
                 }
 
@@ -118,7 +138,6 @@ namespace GameOfLife.Services
             {
                 WriteIndented = true
             };
-            // Подключаю свой конвертер для двумерного массива.
             options.Converters.Add(new JsonConverter());
             return options;
         }

@@ -12,7 +12,7 @@ namespace GameOfLife.Services
             for (int row = 0; row < size; row++)
             {
                 for (int column = 0; column < size; column++)
-                    grid[row, column] = new Cell(Random.Shared.NextDouble() < 0.25);
+                    grid[row, column] = new Cell(Random.Shared.NextDouble() < GameSettings.InitialAliveProbability);
             }
 
             return grid;
@@ -22,7 +22,6 @@ namespace GameOfLife.Services
         {
             int rows = grid.GetLength(0);
             int columns = grid.GetLength(1);
-            // Новое поколение считаю отдельно от текущего.
             Cell[,] nextGrid = new Cell[rows, columns];
 
             for (int row = 0; row < rows; row++)
@@ -31,13 +30,36 @@ namespace GameOfLife.Services
                 {
                     int neighbors = CountLiveNeighbors(grid, row, column);
                     bool alive = grid[row, column].IsAlive;
-                    // Оставляю живую при 2–3 соседях, оживляется мёртвая при 3.
                     bool nextState = alive ? neighbors == 2 || neighbors == 3 : neighbors == 3;
-                    nextGrid[row, column] = new Cell(nextState);
+                    nextGrid[row, column] = new Cell(nextState, alive);
                 }
             }
 
             return nextGrid;
+        }
+
+        public void UpdateGames(List<Cell[,]> games, int generation, int[] liveCounts, int[] amplitudes, bool[] deadGames, int[] deadGenerations)
+        {
+            Parallel.ForEach(Enumerable.Range(0, games.Count), index =>
+            {
+                if (deadGames[index])
+                {
+                    foreach (Cell cell in games[index])
+                        cell.WasAlive = cell.IsAlive;
+                    return;
+                }
+
+                games[index] = GetNextGeneration(games[index]);
+                int currentLiveCount = CountLiveCells(games[index]);
+                amplitudes[index] = Math.Abs(currentLiveCount - liveCounts[index]);
+                liveCounts[index] = currentLiveCount;
+
+                if (currentLiveCount == 0)
+                {
+                    deadGames[index] = true;
+                    deadGenerations[index] = generation + 1;
+                }
+            });
         }
 
         public int CountLiveCells(Cell[,] grid)
@@ -61,7 +83,6 @@ namespace GameOfLife.Services
             {
                 for (int columnOffset = -1; columnOffset <= 1; columnOffset++)
                 {
-                    // Саму клетку не считаю соседом.
                     if (rowOffset == 0 && columnOffset == 0)
                         continue;
 

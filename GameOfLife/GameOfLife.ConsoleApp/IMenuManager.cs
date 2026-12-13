@@ -1,4 +1,4 @@
-namespace GameOfLife.ConsoleApp
+﻿namespace GameOfLife.ConsoleApp
 {
     internal interface IMenuManager
     {

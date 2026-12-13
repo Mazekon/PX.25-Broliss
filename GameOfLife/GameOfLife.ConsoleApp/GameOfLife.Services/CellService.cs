@@ -6,8 +6,14 @@ namespace GameOfLife.Services
     {
         public string GetSymbol(Cell cell, CellStyle style)
         {
-            // Беру символ из стиля по состоянию клетки.
-            return cell.IsAlive ? style.AliveSymbol : style.DeadSymbol;
+            return cell.State switch
+            {
+                CellState.Dead => style.DeadSymbol,
+                CellState.JustDied => style.JustDiedSymbol,
+                CellState.JustBorn => style.JustBornSymbol,
+                CellState.Alive => style.AliveSymbol,
+                _ => throw new ArgumentOutOfRangeException(nameof(cell))
+            };
         }
     }
 }

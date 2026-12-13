@@ -1,4 +1,4 @@
-﻿using System;
+﻿using static GameOfLife.Data.GameSettings;
 using GameOfLife.Data;
 using GameOfLife.Services;
 
@@ -6,10 +6,6 @@ namespace GameOfLife.ConsoleApp
 {
     internal class MenuManager : IMenuManager
     {
-        private const int DefaultMinSize = 2;
-        private const int DefaultMaxSize = 10;
-        private const int MaxGames = 1000;
-        private const int MaxDisplayedGames = 8;
         private readonly IGameLogic gameLogic = new GameLogic();
         private readonly CellStyle cellStyle = new CellStyle();
         private readonly CellService cellService = new CellService();
@@ -22,18 +18,20 @@ namespace GameOfLife.ConsoleApp
                 ShowMenu();
                 string? input = Console.ReadLine();
 
-                switch (input)
+                int.TryParse(input, out int option);
+                switch ((MenuOption)option)
                 {
-                    case "1":
+                    case MenuOption.StartGame:
                         StartGame();
                         break;
-                    case "2":
+                    case MenuOption.LoadGame:
                         LoadGame();
                         break;
-                    case "3":
+                    case MenuOption.Exit:
                         running = false;
                         break;
                     default:
+                        Console.WriteLine("Enter 1, 2 or 3, then press Enter.");
                         Console.ReadLine();
                         break;
                 }
@@ -46,13 +44,13 @@ namespace GameOfLife.ConsoleApp
             Console.WriteLine("1) Start new game");
             Console.WriteLine("2) Load game");
             Console.WriteLine("3) Exit");
-            Console.Write("\nSelect an option: ");
+            Console.Write("\nType 1, 2 or 3 and press Enter: ");
         }
 
         public void StartGame()
         {
             Console.Clear();
-            Console.Write($"Enter number of games (1-{MaxGames}): ");
+            Console.Write($"Enter number of games (1-{MaxGames}), then press Enter: ");
 
             if (!int.TryParse(Console.ReadLine(), out int gameCount) || gameCount < 1 || gameCount > MaxGames)
                 return;
@@ -60,7 +58,7 @@ namespace GameOfLife.ConsoleApp
             int size;
             while (true)
             {
-                Console.Write($"Enter game field size ({DefaultMinSize}-{DefaultMaxSize}): ");
+                Console.Write($"Enter game field size ({DefaultMinSize}-{DefaultMaxSize}), then press Enter: ");
                 if (int.TryParse(Console.ReadLine(), out size) && size >= DefaultMinSize && size <= DefaultMaxSize)
                     break;
 
@@ -83,7 +81,7 @@ namespace GameOfLife.ConsoleApp
             SavedGamesSession? session = new FileHelper().LoadSession(fileName);
             if (session == null || session.Games.Count == 0)
             {
-                Console.WriteLine("Games could not be loaded.");
+                Console.WriteLine("Games could not be loaded. Press Enter to return.");
                 Console.ReadLine();
                 return;
             }
@@ -121,7 +119,7 @@ namespace GameOfLife.ConsoleApp
             while (true)
             {
                 PrintGames(games, displayedGames, generation, liveCounts, amplitudes, deadGames, deadGenerations, paused, message);
-                DateTime nextGeneration = DateTime.UtcNow.AddMilliseconds(500);
+                DateTime nextGeneration = DateTime.UtcNow.AddMilliseconds(GenerationDelayMilliseconds);
                 bool redraw = false;
 
                 while (paused || DateTime.UtcNow < nextGeneration)
@@ -129,62 +127,42 @@ namespace GameOfLife.ConsoleApp
                     if (Console.KeyAvailable)
                     {
                         ConsoleKey key = Console.ReadKey(true).Key;
-                        if (key == ConsoleKey.Escape)
-                            return;
-
-                        if (key == ConsoleKey.L)
+                        switch (key)
                         {
-                            LoadGame();
-                            return;
+                            case ConsoleKey.Escape:
+                                return;
+                            case ConsoleKey.L:
+                                LoadGame();
+                                return;
+                            case ConsoleKey.P:
+                                paused = !paused;
+                                message = paused ? "Game paused." : "Game resumed.";
+                                redraw = true;
+                                break;
+                            case ConsoleKey.V:
+                                displayedGames = ChooseDisplayedGames(games, displayedGames, deadGames, liveCounts, generation);
+                                message = "Displayed games updated.";
+                                redraw = true;
+                                break;
+                            case ConsoleKey.S:
+                                var data = games.Select(game => CreateGameData(game, generation)).ToList();
+                                var fileHelper = new FileHelper();
+                                bool saved = fileHelper.TrySaveGames(data, displayedGames, deadGenerations);
+                                message = saved ? $"Saved: {fileHelper.LastSavedFileName}" : "Games could not be saved.";
+                                redraw = true;
+                                break;
                         }
-
-                        if (key == ConsoleKey.P)
-                        {
-                            paused = !paused;
-                            message = paused ? "Game paused." : "Game resumed.";
+                        if (redraw)
                             break;
-                        }
-
-                        if (key == ConsoleKey.V)
-                        {
-                            displayedGames = ChooseDisplayedGames(games, displayedGames, deadGames, liveCounts, generation);
-                            message = "Displayed games updated.";
-                            redraw = true;
-                            break;
-                        }
-
-                        if (key == ConsoleKey.S)
-                        {
-                            var data = games.Select(game => CreateGameData(game, generation)).ToList();
-                            var fileHelper = new FileHelper();
-                            bool saved = fileHelper.TrySaveGames(data, displayedGames, deadGenerations);
-                            message = saved ? $"Saved: {fileHelper.LastSavedFileName}" : "Games could not be saved.";
-                        }
                     }
                     if (!paused)
-                        System.Threading.Thread.Sleep(50);
+                        System.Threading.Thread.Sleep(InputDelayMilliseconds);
                 }
 
                 if (paused || redraw)
                     continue;
 
-                // Независимые игры обновляю параллельно.
-                Parallel.ForEach(Enumerable.Range(0, games.Count), index =>
-                {
-                    if (deadGames[index])
-                        return;
-
-                    games[index] = gameLogic.GetNextGeneration(games[index]);
-                    int currentLiveCount = gameLogic.CountLiveCells(games[index]);
-                    amplitudes[index] = Math.Abs(currentLiveCount - liveCounts[index]);
-                    liveCounts[index] = currentLiveCount;
-
-                    if (currentLiveCount == 0)
-                    {
-                        deadGames[index] = true;
-                        deadGenerations[index] = generation + 1;
-                    }
-                });
+                gameLogic.UpdateGames(games, generation, liveCounts, amplitudes, deadGames, deadGenerations);
 
                 generation++;
                 message = string.Empty;
@@ -248,6 +226,7 @@ namespace GameOfLife.ConsoleApp
                 Console.WriteLine();
             }
 
+            Console.WriteLine($"{cellStyle.DeadSymbol}: dead | {cellStyle.JustDiedSymbol}: just died | {cellStyle.JustBornSymbol}: just born | {cellStyle.AliveSymbol}: alive");
             Console.WriteLine($"P: {(paused ? "resume" : "pause")} | V: choose games | S: save all games | L: load game | Esc: main menu");
             if (!string.IsNullOrEmpty(message))
                 Console.WriteLine(message);
@@ -297,29 +276,28 @@ namespace GameOfLife.ConsoleApp
 
                 ConsoleKey key = Console.ReadKey(true).Key;
 
-                if (key == ConsoleKey.Escape)
-                    return currentSelection;
-
-                if (key == ConsoleKey.Enter)
-                    return selected.Count == 0 ? currentSelection : selected.OrderBy(index => index).ToList();
-
-                if (key == ConsoleKey.UpArrow)
-                    cursor = cursor == 0 ? games.Count - 1 : cursor - 1;
-
-                if (key == ConsoleKey.DownArrow)
-                    cursor = cursor == games.Count - 1 ? 0 : cursor + 1;
-
-                if (key == ConsoleKey.Spacebar)
+                switch (key)
                 {
-                    if (selected.Contains(cursor))
-                        selected.Remove(cursor);
-                    else
-                    {
-                        if (selected.Count == MaxDisplayedGames)
-                            selected.Remove(selected.First());
-
-                        selected.Add(cursor);
-                    }
+                    case ConsoleKey.Escape:
+                        return currentSelection;
+                    case ConsoleKey.Enter:
+                        return selected.Count == 0 ? currentSelection : selected.OrderBy(index => index).ToList();
+                    case ConsoleKey.UpArrow:
+                        cursor = cursor == 0 ? games.Count - 1 : cursor - 1;
+                        break;
+                    case ConsoleKey.DownArrow:
+                        cursor = cursor == games.Count - 1 ? 0 : cursor + 1;
+                        break;
+                    case ConsoleKey.Spacebar:
+                        if (selected.Contains(cursor))
+                            selected.Remove(cursor);
+                        else
+                        {
+                            if (selected.Count == MaxDisplayedGames)
+                                selected.Remove(selected.First());
+                            selected.Add(cursor);
+                        }
+                        break;
                 }
             }
         }
@@ -352,7 +330,7 @@ namespace GameOfLife.ConsoleApp
             for (int row = 0; row < grid.GetLength(0); row++)
             {
                 for (int column = 0; column < grid.GetLength(1); column++)
-                    currentGrid[row, column] = new CellStatus(grid[row, column].IsAlive);
+                    currentGrid[row, column] = new CellStatus(grid[row, column].IsAlive) { Previous = grid[row, column].WasAlive };
             }
 
             return new GridDataobj(currentGrid)
@@ -367,7 +345,7 @@ namespace GameOfLife.ConsoleApp
             for (int row = 0; row < statusGrid.GetLength(0); row++)
             {
                 for (int column = 0; column < statusGrid.GetLength(1); column++)
-                    grid[row, column] = new Cell(statusGrid[row, column].Current);
+                    grid[row, column] = new Cell(statusGrid[row, column].Current, statusGrid[row, column].Previous);
             }
             return grid;
         }
