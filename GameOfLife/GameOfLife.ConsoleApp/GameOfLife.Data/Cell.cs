@@ -10,7 +10,7 @@
             (false, true) => CellState.JustBorn,
             (true, false) => CellState.JustDied,
             (true, true) => CellState.Alive,
-            _ => CellState.Dead
+            (false, false) => CellState.Dead
         };
 
         public Cell(bool isAlive = false, bool? wasAlive = null)

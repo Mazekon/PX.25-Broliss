@@ -12,7 +12,7 @@ namespace GameOfLife.Services
                 CellState.JustDied => style.JustDiedSymbol,
                 CellState.JustBorn => style.JustBornSymbol,
                 CellState.Alive => style.AliveSymbol,
-                _ => throw new ArgumentOutOfRangeException(nameof(cell))
+               
             };
         }
     }

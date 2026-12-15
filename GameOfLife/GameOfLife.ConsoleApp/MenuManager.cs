@@ -41,9 +41,9 @@ namespace GameOfLife.ConsoleApp
         public void ShowMenu()
         {
             Console.Clear();
-            Console.WriteLine("1) Start new game");
-            Console.WriteLine("2) Load game");
-            Console.WriteLine("3) Exit");
+            Console.WriteLine($"{(int)MenuOption.StartGame}) Start new game");
+            Console.WriteLine($"{(int)MenuOption.LoadGame}) Load game");
+            Console.WriteLine($"{(int)MenuOption.Exit}) Exit");
             Console.Write("\nType 1, 2 or 3 and press Enter: ");
         }
 
